@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WOLFFY | Homework - Higher</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        wolfGold: '#FFD700',
+                        wolfBlack: '#0a0a0a',
+                        wolfGray: '#1f1f1f',
+                        wolfPanel: '#161616',
+                        wolfError: '#ff4b4b',
+                        wolfSuccess: '#FFD700',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'neon': '0 0 15px rgba(255, 215, 0, 0.3)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Bloqueio de scroll lateral e ajuste de altura dinâmica para mobile */
+        body { 
+            background-color: #050505; 
+            color: #e0e0e0; 
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100dvh; /* Dynamic Viewport Height */
+        }
+
+        /* Container Principal com Flexbox para evitar sobreposição */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: #050505;
+            position: relative;
+        }
+
+        /* Estilo dos Cards de Opção */
+        .option-btn {
+            background: #121212;
+            border: 2px solid #222;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: left;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+        .option-btn.selected {
+            border-color: #FFD700;
+            background: rgba(255, 215, 0, 0.05);
+            color: #FFD700;
+        }
+
+        /* Chips de Palavras */
+        .word-chip {
+            background: #1f1f1f;
+            border: 1px solid #333;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            box-shadow: 0 4px 0 #000;
+            cursor: pointer;
+        }
+        .word-chip:active { transform: translateY(2px); box-shadow: 0 2px 0 #000; }
+
+        /* Equalizer Progress */
+        .progress-segment {
+            flex: 1;
+            height: 4px;
+            background: #222;
+            border-radius: 2px;
+            transition: background 0.3s;
+        }
+        .progress-segment.active { background: #FFD700; box-shadow: 0 0 8px rgba(255, 215, 0, 0.5); }
+
+        /* Botão Principal Estilizado */
+        .btn-execute {
+            background: #FFD700;
+            color: #000;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 50px;
+            padding: 18px;
+            width: 100%;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+        }
+        .btn-execute:disabled { background: #333; color: #666; box-shadow: none; }
+        .btn-execute:active { transform: scale(0.96); }
+
+        /* Feedback Sheet */
+        .feedback-sheet {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 50;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-top: 1px solid #333;
+            padding: 24px;
+            padding-bottom: calc(24px + env(safe-area-inset-bottom));
+        }
+        .feedback-sheet.visible { transform: translateY(0); }
+        .feedback-sheet.correct { background: #0a110a; border-top-color: #FFD700; }
+        .feedback-sheet.wrong { background: #1a0a0a; border-top-color: #ff4b4b; }
+
+        /* Animação de Entrada */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-in { animation: fadeIn 0.4s ease-out forwards; }
+
+        /* Ajuste do Viewport */
+        #app-viewport {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            scrollbar-width: none;
+        }
+        #app-viewport::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="app-shell shadow-2xl">
+        
+        <!-- HEADER -->
+        <header class="p-6 pb-2 shrink-0">
+            <div class="flex items-center justify-between mb-4">
+                <button onclick="confirmExit()" class="text-gray-500 text-xs font-bold uppercase tracking-widest hover:text-white"><i class="fa-solid fa-xmark mr-1"></i> Exit</button>
+                <div class="font-display font-black text-lg tracking-tighter">WOLF<span class="text-wolfGold font-black italic">LABS</span></div>
+                <div class="text-wolfGold font-mono text-xs"><i class="fa-solid fa-bolt"></i> <span id="streak">0</span></div>
+            </div>
+            <!-- Equalizer Progress -->
+            <div class="flex gap-1" id="progress-bar">
+                <!-- segments injected by JS -->
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main id="app-viewport">
+            <!-- Dynamic Content Injected Here -->
+        </main>
+
+        <!-- STICKY FOOTER (SEMPRE VISÍVEL) -->
+        <footer class="p-6 bg-black/90 border-t border-white/5 shrink-0">
+            <button id="main-action-btn" onclick="handleAction()" class="btn-execute" disabled>
+                Review Grammar
+            </button>
+            <!-- Espaçamento extra para o "home indicator" do iPhone -->
+            <div class="h-[env(safe-area-inset-bottom)]"></div>
+        </footer>
+
+        <!-- FEEDBACK OVERLAY -->
+        <div id="feedback-panel" class="feedback-sheet">
+            <div class="flex items-center gap-4 mb-4">
+                <div id="feedback-icon" class="w-10 h-10 rounded-full flex items-center justify-center font-bold"></div>
+                <h3 id="feedback-title" class="font-display font-black text-xl uppercase italic">Protocol Accepted</h3>
+            </div>
+            <p id="feedback-msg" class="text-gray-400 text-sm mb-6 ml-14">You correctly identified the comparative form.</p>
+            <button onclick="nextExercise()" class="w-full bg-white text-black font-black uppercase py-4 rounded-full text-sm hover:bg-gray-200">
+                Next Task <i class="fa-solid fa-chevron-right ml-2"></i>
+            </button>
+        </div>
+
+        <!-- COMPLETION SCREEN -->
+        <div id="completion-screen" class="absolute inset-0 bg-black z-50 hidden flex-col items-center justify-center p-10 text-center">
+            <div class="w-32 h-32 rounded-full border-2 border-wolfGold flex items-center justify-center mb-8 shadow-neon">
+                <i class="fa-solid fa-trophy text-5xl text-wolfGold"></i>
+            </div>
+            <h1 class="text-4xl font-display font-black mb-4 uppercase leading-none">Mission<br>Complete</h1>
+            <p class="text-gray-500 font-mono text-xs mb-10 tracking-widest uppercase">Comparative Syntax: Synchronized</p>
+            
+            <div class="w-full grid grid-cols-2 gap-4 mb-10">
+                <div class="bg-wolfGray p-5 rounded-xl border border-white/5">
+                    <span class="text-[10px] uppercase font-bold text-gray-500 block mb-1">Mastery</span>
+                    <p class="text-xl font-black">30/30</p>
+                </div>
+                <div class="bg-wolfGray p-5 rounded-xl border border-white/5">
+                    <span class="text-[10px] uppercase font-bold text-gray-500 block mb-1">Reward</span>
+                    <p class="text-xl font-black text-wolfGold">+500 XP</p>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="btn-execute">Done</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- BASE DE DADOS (30 Exercícios) ---
+        const exercises = [
+            { 
+                type: 'review', 
+                title: 'Comparative Rev.', 
+                content: '<div class="space-y-4"><p><b>Short Words:</b> Adjective + ER<br><span class="text-wolfGold font-mono">High → Higher</span></p><p><b>Long Words:</b> MORE + Adjective<br><span class="text-wolfGold font-mono">Beautiful → More beautiful</span></p><p><b>Exceptions:</b><br><span class="text-wolfGold font-mono">Good → Better</span> / <span class="text-wolfGold font-mono">Bad → Worse</span></p></div>' 
+            },
+            { type: 'select', q: 'The mountain is _____ (high) than the hill.', opts: ['higher', 'more high', 'highier'], correct: 0 },
+            { type: 'arrange', q: 'Translate: "This car is more expensive."', a: 'this car is more expensive', words: ['expensive', 'is', 'car', 'more', 'this'] },
+            { type: 'select', q: 'My English is _____ (good) than last year.', opts: ['gooder', 'better', 'more good'], correct: 1 },
+            { type: 'select', q: 'Creed is _____ (loud) than acoustic music.', opts: ['louder', 'more loud', 'loudest'], correct: 0 },
+            { type: 'arrange', q: 'Order the lyrics:', a: 'can you take me higher', words: ['me', 'higher', 'can', 'take', 'you'] },
+            { type: 'select', q: 'Health is _____ (important) than money.', opts: ['importanter', 'more important', 'most important'], correct: 1 },
+            { type: 'select', q: 'Summer is _____ (hot) than Winter.', opts: ['hotter', 'more hot', 'hoter'], correct: 0 },
+            { type: 'arrange', q: 'Translate: "Gold is rarer than silver."', a: 'gold is rarer than silver', words: ['than', 'is', 'silver', 'rarer', 'gold'] },
+            { type: 'select', q: 'The test was _____ (difficult) than expected.', opts: ['difficulter', 'more difficult', 'difficulty'], correct: 1 },
+            { type: 'select', q: 'This song is _____ (bad) than the other.', opts: ['badder', 'worse', 'more bad'], correct: 1 },
+            { type: 'select', q: 'Your phone is _____ (new) than mine.', opts: ['newer', 'more new', 'newier'], correct: 0 },
+            { type: 'arrange', q: 'Translate: "I am stronger."', a: 'i am stronger', words: ['stronger', 'am', 'I'] },
+            { type: 'select', q: 'Traveling is _____ (exciting) than home.', opts: ['more exciting', 'excitinger', 'most exciting'], correct: 0 },
+            { type: 'select', q: 'The plane is _____ (fast) than the car.', opts: ['more fast', 'faster', 'fastest'], correct: 1 },
+            { type: 'arrange', q: 'Order: "I want a better life"', a: 'i want a better life', words: ['life', 'better', 'want', 'I', 'a'] },
+            { type: 'select', q: 'The streets are _____ (gold) here.', opts: ['golder', 'more gold', 'golden'], correct: 0 },
+            { type: 'select', q: 'Is a cat _____ (small) than a lion?', opts: ['smaller', 'more small', 'small'], correct: 0 },
+            { type: 'select', q: 'Science is _____ (difficult) than History.', opts: ['difficulter', 'more difficult', 'difficult'], correct: 1 },
+            { type: 'arrange', q: 'Translate: "Nature is quieter."', a: 'nature is quieter', words: ['quieter', 'is', 'nature'] },
+            { type: 'select', q: 'He looks _____ (young) than his age.', opts: ['younger', 'more young', 'youngier'], correct: 0 },
+            { type: 'select', q: 'This lesson is _____ (easy) than the last.', opts: ['easier', 'more easy', 'easyer'], correct: 0 },
+            { type: 'select', q: 'She is _____ (intelligent) than me.', opts: ['intelligenter', 'more intelligent', 'most intelligent'], correct: 1 },
+            { type: 'arrange', q: 'Order: "Take me to a place"', a: 'take me to a place', words: ['to', 'place', 'take', 'me', 'a'] },
+            { type: 'select', q: 'This movie is _____ (good) than that one.', opts: ['gooder', 'better', 'more good'], correct: 1 },
+            { type: 'select', q: 'The red car is _____ (expensive) than blue.', opts: ['expensiver', 'more expensive', 'most expensive'], correct: 1 },
+            { type: 'select', q: 'The sun is _____ (bright) than the moon.', opts: ['brighter', 'more bright', 'brightest'], correct: 0 },
+            { type: 'arrange', q: 'Translate: "Gold is better."', a: 'gold is better', words: ['better', 'is', 'gold'] },
+            { type: 'select', q: 'The ocean is _____ (deep) than the lake.', opts: ['deeper', 'more deep', 'deepier'], correct: 0 },
+            { type: 'select', q: 'His voice is _____ (powerful) than mine.', opts: ['powerfuler', 'more powerful', 'powerfullest'], correct: 1 },
+            { type: 'select', q: 'It is _____ (cold) today than yesterday.', opts: ['colder', 'more cold', 'coldest'], correct: 0 }
+        ];
+
+        // --- STATE ---
+        let currentIdx = 0;
+        let streak = 0;
+        let userSelection = null;
+        let userArrangement = [];
+
+        // --- ENGINE ---
+        function initProgressBar() {
+            const bar = document.getElementById('progress-bar');
+            exercises.forEach(() => {
+                const seg = document.createElement('div');
+                seg.className = 'progress-segment';
+                bar.appendChild(seg);
+            });
+        }
+
+        function render() {
+            const area = document.getElementById('app-viewport');
+            const data = exercises[currentIdx];
+            const btn = document.getElementById('main-action-btn');
+            
+            area.innerHTML = '';
+            btn.disabled = true;
+            userSelection = null;
+            userArrangement = [];
+
+            // Update Progress Segments
+            document.querySelectorAll('.progress-segment').forEach((s, i) => {
+                if(i < currentIdx) s.classList.add('active');
+            });
+
+            if (data.type === 'review') {
+                renderReview(area, data);
+                btn.innerText = "Initialize Mission";
+                btn.disabled = false;
+            } else if (data.type === 'select') {
+                renderSelect(area, data);
+                btn.innerText = "Verify Logic";
+            } else if (data.type === 'arrange') {
+                renderArrange(area, data);
+                btn.innerText = "Verify Syntax";
+            }
+        }
+
+        function renderReview(container, data) {
+            container.innerHTML = `
+                <div class="animate-in flex flex-col items-center justify-center min-h-full py-10 text-center">
+                    <div class="w-16 h-16 bg-wolfGold rounded-full flex items-center justify-center text-black mb-8 shadow-neon">
+                        <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                    </div>
+                    <h2 class="text-3xl font-display font-black mb-6 uppercase tracking-tight text-white">${data.title}</h2>
+                    <div class="gold-pill text-left w-full text-sm leading-relaxed border-l-4 border-l-wolfGold">
+                        ${data.content}
+                    </div>
+                    <p class="mt-10 text-gray-600 text-[10px] font-mono uppercase tracking-[0.2em]">Protocol: Higher Track A2/B1</p>
+                </div>
+            `;
+        }
+
+        function renderSelect(container, data) {
+            container.innerHTML = `
+                <div class="animate-in pt-4">
+                    <h3 class="text-gray-600 text-[10px] font-black uppercase mb-3 tracking-[0.2em]">Logic Module</h3>
+                    <h2 class="text-2xl font-bold mb-10 leading-tight text-white border-l-4 border-wolfGold pl-5">${data.q}</h2>
+                    <div class="flex flex-col gap-4" id="options-list"></div>
+                </div>
+            `;
+            const list = document.getElementById('options-list');
+            data.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn animate-in";
+                btn.innerHTML = `<span>${opt}</span><div class="w-5 h-5 border-2 border-gray-800 rounded-full radio-dot transition-all"></div>`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.option-btn').forEach(b => {
+                        b.classList.remove('selected');
+                        b.querySelector('.radio-dot').style.backgroundColor = 'transparent';
+                    });
+                    btn.classList.add('selected');
+                    btn.querySelector('.radio-dot').style.backgroundColor = '#FFD700';
+                    userSelection = idx;
+                    document.getElementById('main-action-btn').disabled = false;
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function renderArrange(container, data) {
+            container.innerHTML = `
+                <div class="animate-in pt-4">
+                    <h3 class="text-gray-600 text-[10px] font-black uppercase mb-3 tracking-[0.2em]">Syntax Module</h3>
+                    <h2 class="text-2xl font-bold mb-8 text-white border-l-4 border-wolfGold pl-5">${data.q}</h2>
+                    <div id="answer-slot" class="min-h-[100px] border-b-2 border-wolfGray mb-12 flex flex-wrap gap-2 p-2 items-center"></div>
+                    <div id="word-bank" class="flex flex-wrap gap-3 justify-center"></div>
+                </div>
+            `;
+            const bank = document.getElementById('word-bank');
+            const slot = document.getElementById('answer-slot');
+            const shuffled = [...data.words].sort(() => Math.random() - 0.5);
+
+            shuffled.forEach(word => {
+                const chip = document.createElement('button');
+                chip.className = "word-chip";
+                chip.innerText = word;
+                chip.onclick = () => {
+                    if(chip.parentElement === bank) {
+                        slot.appendChild(chip);
+                    } else {
+                        bank.appendChild(chip);
+                    }
+                    userArrangement = Array.from(slot.children).map(c => c.innerText);
+                    document.getElementById('main-action-btn').disabled = userArrangement.length === 0;
+                };
+                bank.appendChild(chip);
+            });
+        }
+
+        // --- ACTIONS ---
+        function handleAction() {
+            const data = exercises[currentIdx];
+            if (data.type === 'review') {
+                nextExercise();
+            } else {
+                checkAnswer();
+            }
+        }
+
+        function checkAnswer() {
+            const data = exercises[currentIdx];
+            let isCorrect = false;
+
+            if (data.type === 'select') {
+                isCorrect = userSelection === data.correct;
+            } else if (data.type === 'arrange') {
+                isCorrect = userArrangement.join(' ').toLowerCase() === data.a.toLowerCase();
+            }
+
+            showFeedback(isCorrect, data);
+        }
+
+        function showFeedback(isCorrect, data) {
+            const panel = document.getElementById('feedback-panel');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const msg = document.getElementById('feedback-msg');
+            const btn = document.getElementById('main-action-btn');
+
+            btn.style.opacity = '0';
+            panel.classList.add('visible');
+
+            if (isCorrect) {
+                panel.className = "feedback-sheet visible correct";
+                icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+                icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-wolfGold text-black shadow-neon";
+                title.innerText = "Status: Protocol Accepted";
+                title.className = "font-display font-black text-xl text-wolfGold uppercase italic";
+                msg.innerText = "Linguistic pattern correctly integrated.";
+                streak++;
+            } else {
+                panel.className = "feedback-sheet visible wrong";
+                icon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-wolfError text-white";
+                title.innerText = "Status: Sync Error";
+                title.className = "font-display font-black text-xl text-wolfError uppercase italic";
+                msg.innerHTML = `Correction required: <span class="text-white font-bold">${data.type === 'select' ? data.opts[data.correct] : data.a}</span>`;
+                streak = 0;
+            }
+            document.getElementById('streak').innerText = streak;
+        }
+
+        function nextExercise() {
+            document.getElementById('feedback-panel').classList.remove('visible');
+            currentIdx++;
+            if (currentIdx < exercises.length) {
+                render();
+                document.getElementById('main-action-btn').style.opacity = '1';
+            } else {
+                document.getElementById('completion-screen').classList.remove('hidden');
+                document.getElementById('completion-screen').classList.add('flex');
+            }
+        }
+
+        function confirmExit() {
+            if(confirm("TERMINATE MISSION? PROGRESS WILL BE LOST.")) {
+                location.reload();
+            }
+        }
+
+        window.onload = () => {
+            initProgressBar();
+            render();
+        };
+    </script>
+</body>
+</html>
